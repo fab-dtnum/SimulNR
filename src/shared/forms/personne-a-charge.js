@@ -10,8 +10,8 @@ export const messages = {
     valueMissing: "Veuillez indiquer si votre enfant a une carte d'invalidité.",
   },
   'pac-intitule': {
-    valueMissing: 'Veuillez indiquer le prénom de cette personne.',
-    prenomDuplique: 'Ce prénom est déjà utilisé pour une personne à charge ajoutée précédemment. Veuillez en choisir un autre ou le différencier (par exemple en ajoutant une lettre).',
+    valueMissing: 'Veuillez donner un intitulé pour cette personne.',
+    prenomDuplique: 'Cet intitulé est déjà utilisé pour une personne à charge ajoutée précédemment. Veuillez en choisir un autre ou le différencier (par exemple en ajoutant une lettre).',
   },
 };
 
@@ -74,7 +74,7 @@ export function template() {
 
     <div class="fr-input-group">
       <label class="fr-label" for="pac-intitule">
-        Prénom<span class="fr-hint-text">Le prénom est uniquement utilisé pour vous aider à identifier cette personne dans la suite du formulaire.</span>
+        Intitulé pour identifier cette personne<span class="fr-hint-text">Cet intitulé est uniquement utilisé pour identifier cette personne dans la suite du formulaire. Utilisez par exemple un prénom fictif.</span>
       </label>
       <input class="fr-input" type="text" id="pac-intitule" name="pac-intitule"
              data-resume-label="Prénom" required>
