@@ -48,6 +48,36 @@ export const estLocationsMeubleesRegimeReel = () =>
 export const estLocationsMeubleesCategorieLmnp = () =>
   valeursGeneralLocationsMeublees()['lm-categorie'] === 'lmnp';
 
+// ── Parcours "Locations" (prototype : fonciers + locations meublées) ────────
+
+// Au moins un bien a été ajouté dans le hub Locations : il y a alors des
+// revenus de location à ventiler pour la CSG-CRDS.
+export const hasLocationsOuverts = () =>
+  document.querySelectorAll('.sim-tuile-ouvert[data-tile="locationsBien"]').length > 0;
+
+// Scopé à #vue-ensemble : le résumé partiel du hub réutilise le même
+// data-tile="locations" pour son propre bouton Modifier.
+function valeursGeneralLocations() {
+  const panelB = document.querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="locations"] .sim-tuile-ouvert--b');
+  if (!panelB?.dataset.formValues) return {};
+  return JSON.parse(panelB.dataset.formValues);
+}
+
+export const estLocationsTypeFonciers = () =>
+  valeursGeneralLocations()['loc-type-fonciers'] === 'oui';
+
+export const estLocationsTypeMeublees = () =>
+  valeursGeneralLocations()['loc-type-meublees'] === 'oui';
+
+export const estLocationsFonciersRegimeReel = () =>
+  estLocationsTypeFonciers() && valeursGeneralLocations()['loc-fo-regime'] === 'oui';
+
+export const estLocationsMeubleesRegimeReelLoc = () =>
+  estLocationsTypeMeublees() && valeursGeneralLocations()['loc-lm-regime'] === 'oui';
+
+export const estLocationsMeubleesCategorieLmnpLoc = () =>
+  estLocationsTypeMeublees() && valeursGeneralLocations()['loc-lm-categorie'] === 'lmnp';
+
 // Scopé à #vue-ensemble : le résumé partiel du hub BNC réutilise le même
 // data-tile="bnc" pour son propre bouton Modifier.
 function valeursGeneralBnc() {

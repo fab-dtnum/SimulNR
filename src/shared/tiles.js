@@ -13,8 +13,11 @@ import { afficherResultats } from './results.js';
 import { collecterResume, preremplirFormulaire } from './form-utils.js';
 import { fragmentsLoaded } from './loader.js';
 import {
-  hasFonciersOuverts, hasLocationsMeubleesOuverts,
+  hasFonciersOuverts, hasLocationsMeubleesOuverts, hasLocationsOuverts,
   estFonciersRegimeReel,
+  estLocationsTypeFonciers, estLocationsTypeMeublees,
+  estLocationsFonciersRegimeReel,
+  estLocationsMeubleesRegimeReelLoc, estLocationsMeubleesCategorieLmnpLoc,
   estLocationsMeubleesRegimeReel, estLocationsMeubleesCategorieLmnp,
   estBncDeclarationControlee, estBicRegimeReel, estAgricolesRegimeReel,
   estMariagePacs,
@@ -128,6 +131,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cible === 'fonciers' && wrapper?.closest('#vue-ensemble')) {
           cible = 'fonciersHub';
         }
+        if (cible === 'locations' && wrapper?.closest('#vue-ensemble')) {
+          cible = 'locationsHub';
+        }
         if (cible === 'bnc' && wrapper?.closest('#vue-ensemble')) {
           cible = 'bncHub';
         }
@@ -194,6 +200,33 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (tileName === 'fonciersHub') {
         const wrapperVue = document.querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="fonciers"]');
+        const focusEl = wrapperVue?.querySelector('.sim-tuile:not([hidden]), .sim-tuile-ouvert--b .sim-tuile__btn--modifier');
+        naviguerVersVueEnsemble({ focusEl });
+        return;
+      }
+
+      if (tileName === 'locationsBien') {
+        // Réinjecter la fiche à la prochaine ouverture : ses conditions
+        // d'affichage (type de location imposé, régimes) dépendent du Général,
+        // qui a pu être modifié entre-temps.
+        formPage.querySelectorAll('[data-fields]').forEach(el => {
+          el.innerHTML = '';
+          delete el.dataset.injected;
+        });
+        naviguerVersFormulaire('locationsHub');
+        return;
+      }
+      if (tileName === 'locations') {
+        const generalDejaEnregistre = !!document
+          .querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="locations"] .sim-tuile-ouvert--b')
+          ?.dataset.formValues;
+        if (generalDejaEnregistre) {
+          naviguerVersFormulaire('locationsHub');
+          return;
+        }
+      }
+      if (tileName === 'locationsHub') {
+        const wrapperVue = document.querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="locations"]');
         const focusEl = wrapperVue?.querySelector('.sim-tuile:not([hidden]), .sim-tuile-ouvert--b .sim-tuile__btn--modifier');
         naviguerVersVueEnsemble({ focusEl });
         return;
@@ -332,6 +365,7 @@ function naviguerVersFormulaire(tileName) {
   injecterChamps(formPage, tileName);
   if (tileName === 'locationsMeubleesHub') verifierLogementsIncomplets();
   if (tileName === 'fonciersHub') verifierBiensFonciersIncomplets();
+  if (tileName === 'locationsHub') verifierBiensLocationsIncomplets();
   if (tileName === 'salaires') construireSectionsSalairesParPersonne();
   if (tileName === 'pensions') construireSectionsPensionsParPersonne();
   if (tileName === 'bncHub') construireSectionsBncParPersonne();
@@ -589,6 +623,79 @@ function enregistrerFormulaire(formPage) {
 
     majExonerationCsgDisabled();
     naviguerVersVueEnsemble({ focusEl: btnModifierFonciers ?? null });
+    return;
+  }
+
+  // ── Cas spécial : écran "Général" des Locations (prototype) ────────────────
+  // Même logique que "fonciers", mais le résumé est découpé en une section par
+  // type de location coché (Revenus fonciers / Revenus de locations meublées).
+  if (tileName === 'locations') {
+    const sections = [...formPage.querySelectorAll('[data-fields] [data-resume-section]')]
+      .filter(section => !section.hidden)
+      .map(section => ({
+        titre: section.dataset.resumeSection,
+        lignesHtml: lignesVersResumeHtml(collecterResume(section)),
+      }));
+
+    const wrapperVue = document.querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="locations"]');
+    const panelB = wrapperVue?.querySelector('.sim-tuile-ouvert--b');
+    if (panelB) {
+      panelB.dataset.formValues = JSON.stringify(serialiserChamps(formPage));
+      // Reconstruit à la validation du hub avec le détail de chaque bien
+      // (cf. construireResumeVueEnsembleLocations).
+      panelB.dataset.generalSections = JSON.stringify(sections);
+    }
+
+    const hubResumeEl = document.querySelector('.sim-sous-formulaire[data-tile="locationsHub"] .sim-resume');
+    if (hubResumeEl) {
+      hubResumeEl.innerHTML = '';
+      sections.forEach(({ titre, lignesHtml }) => {
+        hubResumeEl.appendChild(construireSectionResumeLocations(titre, lignesHtml, []));
+      });
+      hubResumeEl.hidden = sections.length === 0;
+    }
+
+    naviguerVersFormulaire('locationsHub');
+    return;
+  }
+
+  // ── Cas spécial : hub des Locations (validation finale) ────────────────────
+  if (tileName === 'locationsHub') {
+    const nbBiens = document.querySelectorAll('.sim-tuile-ouvert[data-tile="locationsBien"]').length;
+    const erreurId = 'erreur-locations-hub';
+    let erreurEl = document.getElementById(erreurId);
+
+    if (nbBiens === 0) {
+      if (!erreurEl) {
+        erreurEl = document.createElement('div');
+        erreurEl.id = erreurId;
+        erreurEl.className = 'fr-alert fr-alert--error fr-alert--sm';
+        erreurEl.innerHTML = '<p>Veuillez ajouter un bien mis en location.</p>';
+        formPage.querySelector('[data-loc-biens-liste]')?.after(erreurEl);
+      }
+      erreurEl.hidden = false;
+      erreurEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (erreurEl) erreurEl.hidden = true;
+
+    // Un bien devenu incomplet (infos générales modifiées) doit être mis à
+    // jour avant de pouvoir valider la page.
+    const bienEnErreur = document.querySelector('.sim-tuile-ouvert--erreur[data-tile="locationsBien"]');
+    if (bienEnErreur) {
+      bienEnErreur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const wrapperVue = document.querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="locations"]');
+    const panelB = wrapperVue?.querySelector('.sim-tuile-ouvert--b');
+    if (wrapperVue) wrapperVue.querySelector('.sim-tuile').hidden = true;
+    construireResumeVueEnsembleLocations();
+    if (panelB) panelB.hidden = false;
+    const btnModifierLocations = panelB?.querySelector('.sim-tuile__btn--modifier');
+
+    majExonerationCsgDisabled();
+    naviguerVersVueEnsemble({ focusEl: btnModifierLocations ?? null });
     return;
   }
 
@@ -1326,6 +1433,18 @@ function enregistrerFormulaire(formPage) {
           titre = nom || `Bien ${index}`;
           const nomEl = clone.querySelector('[data-fo-bien-nom]');
           if (nomEl) nomEl.textContent = titre;
+        } else if (tileName === 'locationsBien') {
+          // Remplissage spécifique bien du parcours Locations
+          const nom = formPage.querySelector('input[name="loc-bien-nom"]')?.value.trim();
+          titre = nom || `Bien ${index}`;
+          const nomEl = clone.querySelector('[data-loc-bien-nom]');
+          if (nomEl) nomEl.textContent = titre;
+
+          // Type de location toujours affiché en tête du résumé, y compris
+          // quand la question était masquée (un seul type coché au Général).
+          lignes = lignes.filter(l => l.label !== 'Location');
+          const typeLibelle = { nue: 'Nue (foncier)', meublee: 'Meublée' }[formValues['loc-bien-type']];
+          if (typeLibelle) lignes.unshift({ label: 'Location', valeur: typeLibelle });
         }
 
         const resumeEl = clone.querySelector('.sim-resume');
@@ -1372,6 +1491,9 @@ function enregistrerFormulaire(formPage) {
       } else if (tileName === 'fonciersBien') {
         document.getElementById('erreur-fonciers-hub')?.setAttribute('hidden', '');
         naviguerVersFormulaire('fonciersHub');
+      } else if (tileName === 'locationsBien') {
+        document.getElementById('erreur-locations-hub')?.setAttribute('hidden', '');
+        naviguerVersFormulaire('locationsHub');
       } else {
         naviguerVersVueEnsemble({ focusEl: focusCible });
       }
@@ -1500,6 +1622,124 @@ function construireResumeVueEnsembleFonciers() {
   });
 
   resumeEl.hidden = false;
+}
+
+// ── Locations (prototype) : résumés par type de location ───────────────────
+
+// Section du résumé "Locations" (maquette Figma "Tuile Revenus Locations") :
+// titre ("Revenus fonciers" / "Revenus de locations meublées") souligné, les
+// lignes du Général pour ce type, puis le détail de chaque bien de ce type,
+// séparés par un simple trait. `biens` est vide pour le résumé partiel du hub.
+function construireSectionResumeLocations(titre, lignesHtml, biens) {
+  const section = document.createElement('div');
+  section.className = 'sim-resume__section-personne';
+  section.innerHTML = /* html */`
+    <div class="sim-entete-personne-resume">
+      <div class="sim-entete-personne-resume__ligne">
+        <span class="sim-entete-personne-resume__nom"></span>
+      </div>
+      <hr class="fr-hr">
+    </div>
+  `;
+  section.querySelector('.sim-entete-personne-resume__nom').textContent = titre;
+
+  if (lignesHtml) {
+    const lignes = document.createElement('div');
+    lignes.className = 'sim-resume';
+    lignes.innerHTML = lignesHtml; // déjà échappé (valeurs numériques/radios)
+    section.appendChild(lignes);
+  }
+
+  biens.forEach((clone, i) => {
+    if (i > 0 || lignesHtml) {
+      const separateur = document.createElement('div');
+      separateur.className = 'sim-resume__separateur';
+      section.appendChild(separateur);
+    }
+
+    const bloc = document.createElement('div');
+    bloc.className = 'sim-resume';
+    const nom = document.createElement('p');
+    nom.className = 'sim-resume__logement-nom';
+    nom.textContent = clone.querySelector('[data-loc-bien-nom]')?.textContent.trim() ?? '';
+    bloc.appendChild(nom);
+
+    // Le type de location est déjà porté par le titre de la section.
+    clone.querySelectorAll('.sim-resume > .sim-resume__ligne').forEach(ligne => {
+      if (ligne.querySelector('.sim-resume__label')?.textContent.trim() === 'Location') return;
+      bloc.appendChild(ligne.cloneNode(true));
+    });
+
+    section.appendChild(bloc);
+  });
+
+  return section;
+}
+
+// Résumé de la tuile "Locations" en vue d'ensemble : une section par type de
+// location coché au Général, avec les biens de ce type.
+function construireResumeVueEnsembleLocations() {
+  const wrapperVue = document.querySelector('#vue-ensemble .sim-tuile-wrapper[data-tile="locations"]');
+  const panelB = wrapperVue?.querySelector('.sim-tuile-ouvert--b');
+  const resumeEl = panelB?.querySelector('.sim-resume');
+  if (!panelB || !resumeEl) return;
+
+  const sections = panelB.dataset.generalSections ? JSON.parse(panelB.dataset.generalSections) : [];
+  const biens = [...document.querySelectorAll('.sim-tuile-ouvert[data-tile="locationsBien"]')];
+  const typeDe = clone => (clone.dataset.formValues ? JSON.parse(clone.dataset.formValues) : {})['loc-bien-type'];
+  const typeParSection = { 'Revenus fonciers': 'nue', 'Revenus de locations meublées': 'meublee' };
+
+  resumeEl.innerHTML = '';
+  sections.forEach(({ titre, lignesHtml }) => {
+    const biensDuType = biens.filter(clone => typeDe(clone) === typeParSection[titre]);
+    resumeEl.appendChild(construireSectionResumeLocations(titre, lignesHtml, biensDuType));
+  });
+
+  resumeEl.hidden = false;
+}
+
+// Modifier le Général (types cochés, régimes, catégorie) peut rendre
+// incomplètes des fiches bien déjà enregistrées : type de location qui n'est
+// plus coché, charges déductibles jamais demandées en régime micro, catégorie
+// touristique jamais demandée hors LMNP + micro-BIC. On marque ces fiches en
+// erreur tant qu'elles n'ont pas été rouvertes et complétées via "Modifier".
+function verifierBiensLocationsIncomplets() {
+  const fonciers = estLocationsTypeFonciers();
+  const meublees = estLocationsTypeMeublees();
+  const foReel = estLocationsFonciersRegimeReel();
+  const lmReel = estLocationsMeubleesRegimeReelLoc();
+  const lmCategorieApplicable = estLocationsMeubleesCategorieLmnpLoc() && !lmReel;
+
+  document.querySelectorAll('.sim-tuile-ouvert[data-tile="locationsBien"]').forEach(clone => {
+    const valeurs = clone.dataset.formValues ? JSON.parse(clone.dataset.formValues) : {};
+    const type = valeurs['loc-bien-type'];
+    let incomplet = false;
+    let rubrique = 'vos locations';
+
+    if (type === 'nue') {
+      rubrique = 'vos revenus fonciers';
+      if (!fonciers) incomplet = true;
+      if (foReel && !valeurs['loc-bien-fo-charges']) incomplet = true;
+    } else if (type === 'meublee') {
+      rubrique = 'vos revenus de locations meublées';
+      if (!meublees) incomplet = true;
+      if (lmReel && !valeurs['loc-bien-lm-charges']) incomplet = true;
+      if (lmCategorieApplicable) {
+        const categorie = valeurs['loc-bien-lieu'] === 'france'
+          ? valeurs['loc-bien-lm-categorie-france']
+          : valeurs['loc-bien-lm-categorie-horsfrance'];
+        if (!categorie) incomplet = true;
+      }
+    }
+
+    clone.classList.toggle('sim-tuile-ouvert--erreur', incomplet);
+    const msgEl = clone.querySelector('[data-loc-bien-erreur]');
+    if (msgEl) {
+      msgEl.hidden = !incomplet;
+      msgEl.querySelector('.fr-message').textContent =
+        `Suite aux changements des informations relatives à l'ensemble de ${rubrique}, veuillez mettre à jour les informations de ce bien.`;
+    }
+  });
 }
 
 // ── Salaires : sections par personne (Vous / Conjoint / Personnes à charge) ──
@@ -2042,7 +2282,11 @@ function supprimerTuile(wrapper) {
   wrapper.querySelectorAll('.sim-tuile-ouvert').forEach(p => { p.hidden = true; });
   // Vider le résumé et les valeurs sauvegardées
   const panelB = wrapper.querySelector('.sim-tuile-ouvert--b');
-  if (panelB) { delete panelB.dataset.formValues; delete panelB.dataset.generalResumeHtml; }
+  if (panelB) {
+    delete panelB.dataset.formValues;
+    delete panelB.dataset.generalResumeHtml;
+    delete panelB.dataset.generalSections;
+  }
   const resume = wrapper.querySelector('.sim-resume');
   if (resume) { resume.innerHTML = ''; resume.hidden = true; }
   // Réinitialiser les champs injectés pour forcer une ré-injection propre
@@ -2059,6 +2303,16 @@ function supprimerTuile(wrapper) {
     const hubResume = document.querySelector('.sim-sous-formulaire[data-tile="locationsMeubleesHub"] .sim-resume');
     if (hubResume) { hubResume.innerHTML = ''; hubResume.hidden = true; }
     document.getElementById('erreur-locations-meublees-hub')?.setAttribute('hidden', '');
+  }
+  if (wrapper.dataset.tile === 'locations') {
+    document.querySelectorAll('.sim-tuile-ouvert[data-tile="locationsBien"]').forEach(el => el.remove());
+    const hubResume = document.querySelector('.sim-sous-formulaire[data-tile="locationsHub"] .sim-resume');
+    if (hubResume) { hubResume.innerHTML = ''; hubResume.hidden = true; }
+    document.getElementById('erreur-locations-hub')?.setAttribute('hidden', '');
+    // Le Général reste injecté (et coché) dans son sous-formulaire : on le
+    // vide pour repartir d'un formulaire vierge.
+    const generalFields = document.querySelector('.sim-sous-formulaire[data-tile="locations"] [data-fields]');
+    if (generalFields) { generalFields.innerHTML = ''; delete generalFields.dataset.injected; }
   }
   if (wrapper.dataset.tile === 'fonciers') {
     document.querySelectorAll('.sim-tuile-ouvert[data-tile="fonciersBien"]').forEach(el => el.remove());
@@ -2135,7 +2389,7 @@ function mettreAJourNombreParts() {
 // ── Exonération CSG-CRDS : activation conditionnelle ────────────────────────
 
 function majExonerationCsgDisabled() {
-  const actif = hasFonciersOuverts() || hasLocationsMeubleesOuverts();
+  const actif = hasFonciersOuverts() || hasLocationsMeubleesOuverts() || hasLocationsOuverts();
   document.querySelectorAll('.sim-tuile-wrapper[data-tile="exonerationCsg"] .sim-tuile').forEach(btn => {
     if (actif) {
       btn.removeAttribute('aria-disabled');

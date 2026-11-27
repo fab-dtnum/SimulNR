@@ -328,6 +328,151 @@
 
 
         <!-- ══════════════════════════════════════════════════ -->
+        <!-- SOUS-FORMULAIRE — LOCATIONS (GÉNÉRAL)               -->
+        <!-- Prototype : fonciers + locations meublées réunis.  -->
+        <!-- ══════════════════════════════════════════════════ -->
+        <div class="sim-sous-formulaire" data-tile="locations" hidden>
+          <div class="sim-sous-formulaire__top">
+            <button type="button" class="fr-btn fr-btn--tertiary fr-btn--icon-right fr-icon-close-line sim-btn--annuler">Annuler</button>
+          </div>
+          <div class="sim-sous-formulaire__header">
+            <h2 class="sim-sous-formulaire__titre fr-mb-0">
+              <span class="fr-icon-community-line" aria-hidden="true"></span>
+              Locations
+            </h2>
+            <div class="sim-sous-formulaire__detail">
+              <p class="fr-text--sm fr-mb-0 fr-text-mention--grey">
+                Fonciers (location nue) et locations meublées. Pour plus de détails sur l'imposition des locations, consultez les pages dédiées :
+              </p>
+              <p class="fr-mb-0">
+                <a href="https://www.impots.gouv.fr/international-particulier/questions/je-loue-un-bien-non-meuble-puis-je-beneficier-du-regime-micro"
+                   class="fr-link fr-link--sm fr-link--icon-right fr-icon-external-link-line" target="_blank" rel="noopener noreferrer">Locations non meublées<span class="fr-sr-only"> (nouvelle fenêtre)</span></a>
+              </p>
+              <p class="fr-mb-0">
+                <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F32805"
+                   class="fr-link fr-link--sm fr-link--icon-right fr-icon-external-link-line" target="_blank" rel="noopener noreferrer">Locations meublées professionnelles<span class="fr-sr-only"> (nouvelle fenêtre)</span></a>
+              </p>
+              <p class="fr-mb-0">
+                <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F32744"
+                   class="fr-link fr-link--sm fr-link--icon-right fr-icon-external-link-line" target="_blank" rel="noopener noreferrer">Locations meublées non professionnelles<span class="fr-sr-only"> (nouvelle fenêtre)</span></a>
+              </p>
+            </div>
+            <p class="sim-sous-formulaire__hint">Tous les champs affichés sont obligatoires. Tous les montants sont à indiquer en euros et arrondis à l'entier le plus proche.</p>
+          </div>
+          <div data-fields></div>
+          <button type="button" class="fr-btn fr-btn--icon-left fr-icon-check-line sim-btn--enregistrer">Enregistrer</button>
+        </div><!-- /locations -->
+
+        <!-- ══════════════════════════════════════════════════ -->
+        <!-- SOUS-FORMULAIRE — LOCATIONS (HUB)                   -->
+        <!-- Résumé du Général (une section par type de         -->
+        <!-- location) + liste des biens ajoutés.               -->
+        <!-- ══════════════════════════════════════════════════ -->
+        <div class="sim-sous-formulaire" data-tile="locationsHub" hidden>
+          <div class="sim-sous-formulaire__top">
+            <button type="button" class="fr-btn fr-btn--tertiary fr-btn--icon-right fr-icon-close-line sim-btn--annuler">Annuler</button>
+          </div>
+          <div class="sim-sous-formulaire__header">
+            <h2 class="sim-sous-formulaire__titre fr-mb-0">
+              <span class="fr-icon-community-line" aria-hidden="true"></span>
+              Locations
+            </h2>
+            <div class="sim-sous-formulaire__detail">
+              <p class="fr-text--sm fr-mb-0 fr-text-mention--grey">
+                Fonciers (location nue) et locations meublées. Pour plus de détails sur l'imposition des locations, consultez les pages dédiées :
+              </p>
+              <p class="fr-mb-0">
+                <a href="https://www.impots.gouv.fr/international-particulier/questions/je-loue-un-bien-non-meuble-puis-je-beneficier-du-regime-micro"
+                   class="fr-link fr-link--sm fr-link--icon-right fr-icon-external-link-line" target="_blank" rel="noopener noreferrer">Locations non meublées<span class="fr-sr-only"> (nouvelle fenêtre)</span></a>
+              </p>
+              <p class="fr-mb-0">
+                <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F32805"
+                   class="fr-link fr-link--sm fr-link--icon-right fr-icon-external-link-line" target="_blank" rel="noopener noreferrer">Locations meublées professionnelles<span class="fr-sr-only"> (nouvelle fenêtre)</span></a>
+              </p>
+              <p class="fr-mb-0">
+                <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F32744"
+                   class="fr-link fr-link--sm fr-link--icon-right fr-icon-external-link-line" target="_blank" rel="noopener noreferrer">Locations meublées non professionnelles<span class="fr-sr-only"> (nouvelle fenêtre)</span></a>
+              </p>
+            </div>
+          </div>
+
+          <!-- Résumé partiel du Général (une section par type de location) -->
+          <div class="sim-tuile-wrapper" data-tile="locations">
+            <div class="sim-tuile-ouvert sim-tuile-ouvert--b fr-p-3w">
+              <div class="sim-resume" hidden></div>
+              <button type="button" class="fr-btn fr-btn--tertiary fr-btn--icon-left fr-icon-edit-line sim-tuile__btn--modifier" aria-label="Modifier les informations générales">
+                Modifier
+              </button>
+            </div>
+          </div>
+
+          <div class="sim-logements-section">
+            <p class="fr-h6 fr-mb-0">Liste de vos biens</p>
+            <div class="sim-tuiles-list" data-loc-biens-liste>
+
+              <!-- Tuile répétable Bien -->
+              <div class="sim-tuile-wrapper" data-tile="locationsBien" data-tile-repeatable>
+
+                <!-- Fermé -->
+                <button type="button" class="sim-tuile sim-tuile__btn--ajouter fr-py-2w fr-px-3w">
+                  <div class="sim-tuile__entete">
+                    <div class="sim-tuile__title-row">
+                      <span class="fr-icon-community-line sim-tuile__icone" aria-hidden="true"></span>
+                      <span class="fr-h6 fr-mb-0">Bien mis en location</span>
+                    </div>
+                    <span class="sim-tuile__action">
+                      <span class="fr-icon-add-line sim-tuile__action-icon" aria-hidden="true"></span>
+                      Ajouter
+                    </span>
+                  </div>
+                </button>
+
+                <!-- Résumé après enregistrement (gabarit de clonage) -->
+                <div class="sim-tuile-ouvert sim-tuile-ouvert--b fr-p-3w" hidden>
+                  <div class="sim-tuile-ouvert__header">
+                    <div class="sim-tuile__title-row">
+                      <span class="fr-icon-community-line sim-tuile__icone" aria-hidden="true"></span>
+                      <span class="fr-h6 fr-mb-0" data-loc-bien-nom>Nom du bien mis en location</span>
+                    </div>
+                    <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-delete-bin-line sim-tuile__btn--supprimer" aria-label="Supprimer ce bien"></button>
+                  </div>
+                  <div class="sim-resume" hidden></div>
+                  <button type="button" class="fr-btn fr-btn--tertiary fr-btn--icon-left fr-icon-edit-line sim-tuile__btn--modifier" aria-label="Modifier ce bien">
+                    Modifier
+                  </button>
+                  <div class="fr-messages-group" data-loc-bien-erreur hidden>
+                    <p class="fr-message fr-message--error"></p>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+
+          <button type="button" class="fr-btn fr-btn--icon-left fr-icon-check-line sim-btn--enregistrer">Enregistrer</button>
+
+        </div><!-- /locationsHub -->
+
+        <!-- ══════════════════════════════════════════════════ -->
+        <!-- SOUS-FORMULAIRE — LOCATIONS (BIEN)                  -->
+        <!-- ══════════════════════════════════════════════════ -->
+        <div class="sim-sous-formulaire" data-tile="locationsBien" hidden>
+          <div class="sim-sous-formulaire__top">
+            <button type="button" class="fr-btn fr-btn--tertiary fr-btn--icon-right fr-icon-close-line sim-btn--annuler">Annuler</button>
+          </div>
+          <div class="sim-sous-formulaire__header">
+            <h2 class="sim-sous-formulaire__titre">
+              <span class="fr-icon-community-line" aria-hidden="true"></span>
+              Ajout d'un bien mis en location
+            </h2>
+            <p class="sim-sous-formulaire__hint">Tous les champs affichés sont obligatoires. Tous les montants sont à indiquer en euros et arrondis à l'entier le plus proche.</p>
+          </div>
+          <div data-fields></div>
+          <button type="button" class="fr-btn fr-btn--icon-left fr-icon-check-line sim-btn--enregistrer">Enregistrer ce bien</button>
+        </div><!-- /locationsBien -->
+
+        <!-- ══════════════════════════════════════════════════ -->
         <!-- SOUS-FORMULAIRE — FONCIERS (GÉNÉRAL)                -->
         <!-- ══════════════════════════════════════════════════ -->
         <div class="sim-sous-formulaire" data-tile="fonciers" hidden>

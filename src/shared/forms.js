@@ -14,6 +14,8 @@ import * as salaire   from './forms/salaires.js';
 import * as fraisReels from './forms/frais-reels.js';
 import * as locationsMeubleesGeneral from './forms/locations-meublees-general.js';
 import * as locationsMeubleesLogement from './forms/locations-meublees-logement.js';
+import * as locationsGeneral from './forms/locations-general.js';
+import * as locationsBien    from './forms/locations-bien.js';
 import * as bnc       from './forms/bnc.js';
 import * as bncActivite from './forms/bnc-activite.js';
 import * as bic       from './forms/bic.js';
@@ -28,5 +30,6 @@ export {
   situationPersonnelle, personneACharge, pension, salaire, fraisReels,
   fonciersGeneral as fonciers, fonciersBien,
   locationsMeubleesGeneral as locationsMeublees, locationsMeubleesLogement,
+  locationsGeneral as locations, locationsBien,
   bnc, bncActivite, bic, bicActivite, agricoles, agricolesActivite, deficitsGlobaux, pensionsAlimentaires, exonerationCsg,
 };

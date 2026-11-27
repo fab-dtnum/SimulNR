@@ -530,6 +530,7 @@
 .sim-tuile-ouvert--erreur [data-bnc-nom],
 .sim-tuile-ouvert--erreur [data-bic-nom],
 .sim-tuile-ouvert--erreur [data-agri-nom],
+.sim-tuile-ouvert--erreur [data-loc-bien-nom],
 .sim-tuile-ouvert--erreur .sim-tuile__icone {
   color: var(--text-default-error);
 }
@@ -541,7 +542,8 @@
 .sim-tuile-ouvert--erreur [data-lm-logement-erreur] .fr-message--error::before,
 .sim-tuile-ouvert--erreur [data-bnc-erreur] .fr-message--error::before,
 .sim-tuile-ouvert--erreur [data-bic-erreur] .fr-message--error::before,
-.sim-tuile-ouvert--erreur [data-agri-erreur] .fr-message--error::before {
+.sim-tuile-ouvert--erreur [data-agri-erreur] .fr-message--error::before,
+.sim-tuile-ouvert--erreur [data-loc-bien-erreur] .fr-message--error::before {
   background-image: none;
   background-color: var(--text-default-error);
   -webkit-mask-image: url("https://unpkg.com/@gouvfr/dsfr@1.14.4/dist/icons/system/fr--error-fill.svg");
@@ -685,6 +687,14 @@
 .sim-champ-avec-infobulle > .fr-checkbox-group {
   flex: 0 1 auto;
   min-width: 0;
+}
+
+/* ── LOCATIONS (prototype) : ÉCRAN GÉNÉRAL ─────────────────────────────────── */
+
+/* Les deux types cochés : DSFR retire la marge basse du dernier champ de la
+   section "Location nue", qui se retrouverait collé à la question suivante. */
+[data-loc-section="fonciers"]:not([hidden]) + [data-loc-section="meublees"] {
+  margin-top: 1.5rem;
 }
 
 /* ── DOUBLE CHAMPS CÔTE À CÔTE ──────────────────────────────────────────────── */

@@ -134,10 +134,12 @@ export function init(container) {
 
   // Fiches d'un type de tuile donné dont le bien/logement est situé en
   // France : seuls ceux-là entrent dans la répartition CSG-CRDS Vous/Conjoint.
-  function fichesEnFrance(tileName, lieuChamp) {
+  // `typeLocation` filtre les biens du parcours Locations (nue / meublée).
+  function fichesEnFrance(tileName, lieuChamp, typeLocation = null) {
     return [...document.querySelectorAll(`.sim-tuile-ouvert[data-tile="${tileName}"]`)]
       .filter(fiche => {
         const valeurs = fiche.dataset.formValues ? JSON.parse(fiche.dataset.formValues) : {};
+        if (typeLocation && valeurs['loc-bien-type'] !== typeLocation) return false;
         return valeurs[lieuChamp] === 'france';
       });
   }
@@ -145,12 +147,12 @@ export function init(container) {
   // Synchronise un bloc Vous/Conjoint par bien/logement existant pour une
   // rubrique donnée, en conservant les valeurs déjà saisies pour les fiches
   // déjà présentes.
-  function renderRepartitionParBien({ fiches, listeSelector, nomAttribut, prefixeId, labelResume }) {
+  function renderRepartitionParBien({ fiches, listeSelector, nomSelecteur, prefixeId, labelResume }) {
     const liste = container.querySelector(listeSelector);
     if (!liste) return;
 
     const noms = fiches
-      .map(fiche => fiche.querySelector(`[${nomAttribut}]`)?.textContent.trim())
+      .map(fiche => fiche.querySelector(nomSelecteur)?.textContent.trim())
       .filter(Boolean);
 
     const slugsVus = new Set();
@@ -180,7 +182,11 @@ export function init(container) {
   }
 
   function majFonciers() {
-    const fiches = fichesEnFrance('fonciersBien', 'fo-bien-lieu');
+    // Parcours Fonciers + biens loués nus du parcours Locations (prototype)
+    const fiches = [
+      ...fichesEnFrance('fonciersBien', 'fo-bien-lieu'),
+      ...fichesEnFrance('locationsBien', 'loc-bien-lieu', 'nue'),
+    ];
     const isMarriage = estMariagePacs();
     const affVous = container.querySelector('input[name="csg-affiliation-vous"]:checked')?.value;
     const affConjoint = container.querySelector('input[name="csg-affiliation-conjoint"]:checked')?.value;
@@ -192,7 +198,7 @@ export function init(container) {
         renderRepartitionParBien({
           fiches,
           listeSelector: '[data-csg-fonciers-liste]',
-          nomAttribut: 'data-fo-bien-nom',
+          nomSelecteur: '[data-fo-bien-nom], [data-loc-bien-nom]',
           prefixeId: 'csg-fonciers',
           labelResume: 'Répartition revenus',
         });
@@ -203,7 +209,11 @@ export function init(container) {
   }
 
   function majLmnp() {
-    const fiches = fichesEnFrance('locationsMeubleesLogement', 'lm-logement-lieu');
+    // Parcours Locations meublées + biens loués meublés du parcours Locations (prototype)
+    const fiches = [
+      ...fichesEnFrance('locationsMeubleesLogement', 'lm-logement-lieu'),
+      ...fichesEnFrance('locationsBien', 'loc-bien-lieu', 'meublee'),
+    ];
     const isMarriage = estMariagePacs();
     const affVous = container.querySelector('input[name="csg-affiliation-vous"]:checked')?.value;
     const affConjoint = container.querySelector('input[name="csg-affiliation-conjoint"]:checked')?.value;
@@ -215,7 +225,7 @@ export function init(container) {
         renderRepartitionParBien({
           fiches,
           listeSelector: '[data-csg-lmnp-liste]',
-          nomAttribut: 'data-lm-logement-nom',
+          nomSelecteur: '[data-lm-logement-nom], [data-loc-bien-nom]',
           prefixeId: 'csg-lmnp',
           labelResume: 'Répartition revenus',
         });
