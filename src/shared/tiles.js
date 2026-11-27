@@ -1520,6 +1520,14 @@ function enregistrerFormulaire(formPage) {
         </div>`
       ).join('');
       resumeEl.hidden = false;
+    } else if (resumeEl && formPage.dataset.resumeVide) {
+      // Rubrique aux champs tous optionnels (ex : capitaux mobiliers) enregistrée
+      // sans aucune saisie : on le signale plutôt que d'afficher une tuile vide.
+      const message = document.createElement('p');
+      message.className = 'sim-resume__vide fr-text--sm fr-mb-0';
+      message.textContent = formPage.dataset.resumeVide;
+      resumeEl.replaceChildren(message);
+      resumeEl.hidden = false;
     }
 
     // Sérialiser les valeurs pour la ré-édition

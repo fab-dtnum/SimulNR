@@ -575,6 +575,11 @@
   min-width: 0;
 }
 
+.sim-resume__vide {
+  font-style: italic;
+  color: var(--text-mention-grey);
+}
+
 .sim-resume__valeur {
   font-weight: 700;
   white-space: nowrap;

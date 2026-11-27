@@ -22,6 +22,7 @@ import * as bic       from './forms/bic.js';
 import * as bicActivite from './forms/bic-activite.js';
 import * as agricoles       from './forms/agricoles.js';
 import * as agricolesActivite from './forms/agricoles-activite.js';
+import * as capitauxMobiliers from './forms/capitaux-mobiliers.js';
 import * as deficitsGlobaux from './forms/deficits-globaux.js';
 import * as pensionsAlimentaires from './forms/pensions-alimentaires.js';
 import * as exonerationCsg  from './forms/exoneration-csg.js';
@@ -31,5 +32,5 @@ export {
   fonciersGeneral as fonciers, fonciersBien,
   locationsMeubleesGeneral as locationsMeublees, locationsMeubleesLogement,
   locationsGeneral as locations, locationsBien,
-  bnc, bncActivite, bic, bicActivite, agricoles, agricolesActivite, deficitsGlobaux, pensionsAlimentaires, exonerationCsg,
+  bnc, bncActivite, bic, bicActivite, agricoles, agricolesActivite, capitauxMobiliers, deficitsGlobaux, pensionsAlimentaires, exonerationCsg,
 };
